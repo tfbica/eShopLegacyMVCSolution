@@ -1,23 +1,29 @@
-﻿using eShopLegacyMVC.Services;
+using eShopLegacyMVC.Services;
 using log4net;
 using System.IO;
 using System.Net;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Hosting;
+
 
 namespace eShopLegacyMVC.Controllers
 {
-    public class PicController : Controller
+public class PicController : Controller
+{
+    private static readonly ILog _log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+    public const string GetPicRouteName = "GetPicRouteTemplate";
+
+    private readonly ICatalogService _service;
+    private readonly IWebHostEnvironment _webHostEnvironment;
+
+    public PicController(ICatalogService service, IWebHostEnvironment webHostEnvironment)
     {
-        private static readonly ILog _log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-
-        public const string GetPicRouteName = "GetPicRouteTemplate";
-
-        private ICatalogService service;
-
-        public PicController(ICatalogService service)
-        {
-            this.service = service;
-        }
+        _service = service;
+        _webHostEnvironment = webHostEnvironment;
+    }
 
         // GET: Pic/5.png
         [HttpGet]
@@ -28,14 +34,14 @@ namespace eShopLegacyMVC.Controllers
 
             if (catalogItemId <= 0)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                return new StatusCodeResult(StatusCodes.Status400BadRequest);
             }
 
-            var item = service.FindCatalogItem(catalogItemId);
+            var item = _service.FindCatalogItem(catalogItemId);
 
             if (item != null)
             {
-                var webRoot = Server.MapPath("~/Pics");
+                var webRoot = _webHostEnvironment.WebRootPath + "/Pics";
                 var path = Path.Combine(webRoot, item.PictureFileName);
 
                 string imageFileExtension = Path.GetExtension(item.PictureFileName);
@@ -46,7 +52,7 @@ namespace eShopLegacyMVC.Controllers
                 return File(buffer, mimetype);
             }
 
-            return HttpNotFound();
+            return NotFound();
         }
 
         private string GetImageMimeTypeFromImageFileExtension(string extension)
